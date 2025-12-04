@@ -103,46 +103,46 @@ export const openapi = <
 		.use((app) => {
 			if (provider === null) return app
 
-			const page = () =>
-				new Response(
-					provider === 'swagger-ui'
-						? SwaggerUIRender(info, {
+			const ui =
+				provider === 'swagger-ui'
+					? SwaggerUIRender(info, {
+							url: relativePath,
+							dom_id: '#swagger-ui',
+							version: 'latest',
+							autoDarkMode: true,
+							...swagger
+						})
+					: ScalarRender(
+							info,
+							{
 								url: relativePath,
-								dom_id: '#swagger-ui',
 								version: 'latest',
-								autoDarkMode: true,
-								...swagger
-							})
-						: ScalarRender(
-								info,
-								{
-									url: relativePath,
-									version: 'latest',
-									cdn: `https://cdn.jsdelivr.net/npm/@scalar/api-reference@${scalar?.version ?? 'latest'}/dist/browser/standalone.min.js`,
-									...(scalar as ApiReferenceConfiguration),
-									_integration: 'elysiajs'
-								},
-								embedSpec
-									? JSON.stringify(
-											totalRoutes === app.routes.length
-												? cachedSchema
-												: toFullSchema(
-														toOpenAPISchema(
-															app,
-															exclude,
-															references,
-															mapJsonSchema
-														)
+								cdn: `https://cdn.jsdelivr.net/npm/@scalar/api-reference@${scalar?.version ?? 'latest'}/dist/browser/standalone.min.js`,
+								...(scalar as ApiReferenceConfiguration),
+								_integration: 'elysiajs'
+							},
+							embedSpec
+								? JSON.stringify(
+										totalRoutes === app.routes.length
+											? cachedSchema
+											: toFullSchema(
+													toOpenAPISchema(
+														app,
+														exclude,
+														references,
+														mapJsonSchema
 													)
-										)
-									: undefined
-							),
-					{
-						headers: {
-							'content-type': 'text/html; charset=utf8'
-						}
+												)
+									)
+								: undefined
+						)
+
+			const page = () =>
+				new Response(ui, {
+					headers: {
+						'content-type': 'text/html; charset=utf8'
 					}
-				)
+				})
 
 			return app.get(
 				path,
